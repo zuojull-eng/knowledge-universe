@@ -1,0 +1,7 @@
+Knowledge Universe / Dino Mech
+English speech recognition uses:
+- vosk-browser 0.0.8, https://github.com/ccoreilly/vosk-browser (Apache-2.0)
+- Vosk API, https://github.com/alphacep/vosk-api (Apache-2.0)
+- vosk-model-small-en-us-0.15, Copyright 2020 Alpha Cephei Inc.
+  https://alphacephei.com/vosk/models (Apache-2.0, repacked as a gzip-compressed tar archive)
+The Apache license text is included in Apache-2.0.txt.

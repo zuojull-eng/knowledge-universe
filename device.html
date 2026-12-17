@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>语音设备检查 · 知识宇宙</title>
+<link rel="stylesheet" href="hub.css">
+<main><header><a href="index.html">‹ 返回大厅</a><strong>语音设备检查</strong></header>
+<article class="sheet"><h2>先听一句，再说一句</h2><p id="env"></p>
+<button id="speaker">播放英语示范</button>
+<p id="sound" role="status">听到 Hello 后再测试麦克风。</p>
+<button id="mic" class="go">测试麦克风</button>
+<p id="result" role="status">允许访问后，请对着设备说 Hello。这里只测音量，不保存录音。</p>
+<progress id="level" max="100" value="0"></progress>
+<p>检测持续 5 秒。iPhone 和 iPad 请用 Safari，安卓请用 Chrome。在微信中打开时，可从右上角菜单选择浏览器打开。</p>
+<a href="battle.html">进入第一单元</a></article></main>
+<script src="catalog.js"></script><script src="core.js"></script><script>
+const ready=window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&window.AudioContext
+$('env').textContent=!window.isSecureContext?'需要使用 HTTPS 或本机地址。':!ready?'当前浏览器缺少麦克风功能。':'连接环境支持开麦。'
+$('mic').disabled=!ready||!p.allowMic
+if(!p.allowMic)$('result').textContent='当前档案已关闭跟读，请家长在大厅的家长设置中开启。'
+let context,stream,frame,watch,seq=0
+function stop(msg){
+ ++seq;cancelAnimationFrame(frame);clearTimeout(watch);stream?.getTracks().forEach(t=>t.stop());stream=null;context?.close().catch(()=>{});context=null
+ $('mic').textContent='测试麦克风';$('speaker').disabled=false
+ $('result').textContent=msg
+}
+$('speaker').onclick=()=>{
+ if(!window.speechSynthesis)return $('sound').textContent='请检查系统英语语音设置。'
+ speechSynthesis.cancel()
+ const u=new SpeechSynthesisUtterance('Hello! Nice to meet you.');u.lang='en-US';u.rate=.85
+ u.onerror=()=>{$('sound').textContent='无法播放，请检查设备的英文语音包。'}
+ u.onend=()=>{$('sound').textContent='示范播放结束。没听见时，请检查媒体音量和音频输出。'}
+ speechSynthesis.speak(u)
+}
+$('mic').onclick=async()=>{
+ if(context)return stop('测试已停止，麦克风已关闭。')
+ const id=++seq
+ try{
+ window.speechSynthesis?.cancel()
+ $('speaker').disabled=true;$('mic').textContent='停止测试';$('level').value=0
+ $('result').textContent='请在系统提示中选择允许使用麦克风。'
+ context=new AudioContext()
+ const running=context.resume()
+ watch=setTimeout(()=>stop('等待授权超时，请重试。'),30000)
+ const input=await navigator.mediaDevices.getUserMedia({audio:true})
+ if(id!==seq){input.getTracks().forEach(t=>t.stop());return}
+ stream=input;await running
+ if(id!==seq)return
+ const analyser=context.createAnalyser(),samples=new Float32Array(analyser.fftSize)
+ context.createMediaStreamSource(input).connect(analyser)
+ let peak=0
+ $('result').textContent='正在听，请说 Hello。'
+ function draw(){
+ analyser.getFloatTimeDomainData(samples)
+ const level=Math.sqrt(samples.reduce((s,x)=>s+x*x,0)/samples.length)
+ peak=Math.max(peak,level);$('level').value=Math.min(100,level*650);frame=requestAnimationFrame(draw)
+ }
+ draw();clearTimeout(watch)
+ watch=setTimeout(()=>stop(peak>.012?'已收到声音。测试结束，麦克风已关闭。':'已授权但声音太小。请检查麦克风或蓝牙耳机。'),5000)
+ }catch(e){if(id===seq)stop(e.name==='NotAllowedError'?'请在浏览器网站设置和系统应用权限里允许麦克风，然后重试。':'无法开启，请检查设备麦克风是否被占用。')}
+}
+function leave(){window.speechSynthesis?.cancel();if(context)stop('麦克风已关闭。')}
+addEventListener('pagehide',leave);document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
+</script></html>
