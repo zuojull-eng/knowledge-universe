@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>浮空岛 · 星兽营地 | 知识宇宙</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:linear-gradient(#6585ee,#80d8ff 50%,#cefbff);color:white;font:700 16px/1.45 system-ui;overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header,footer,#tag,#note,#tools{position:fixed;display:flex;align-items:center;gap:10px}
+header{top:max(16px,env(safe-area-inset-top));left:3%;right:3%;align-items:flex-start;pointer-events:none}
+.panel,button,a,#tag,#note{color:white;background:#142649ee;border:2px solid #ffffff45;box-shadow:0 4px 0 #10204b55,0 8px 16px #16294b22;border-radius:18px}
+button,a{font:inherit;cursor:pointer;padding:11px 17px;text-decoration:none;pointer-events:auto;white-space:nowrap}
+button:active,a:active{transform:translateY(3px)}button:disabled{opacity:.6;cursor:default}
+#quest{padding:13px 19px;max-width:440px}
+#title{color:#ffdf67;font-size:14px;letter-spacing:1px}
+#goal{font-size:19px;margin:4px 0}
+#info{color:#a7ebff;font-size:14px}
+#ore{margin-left:auto;padding:9px 16px;display:flex;align-items:center;gap:9px;font-size:20px;white-space:nowrap}
+.gem{display:inline-block;width:19px;height:26px;background:conic-gradient(#fbffff,#38eaff,#05bfee,#2470ef,#87ffff,#fff);clip-path:polygon(50% 0,100% 34%,80% 80%,50% 100%,10% 72%,0 30%)}
+footer{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:8px}
+footer button{min-height:56px;font-size:17px;border-radius:17px}
+.hot{background:linear-gradient(#fff58d,#ffbd36);color:#402710;border-color:#fff5b3;box-shadow:0 5px #ba6d22,0 10px 22px #2224}
+#note,#tag{left:50%;transform:translateX(-50%);padding:7px 15px;font-size:14px;white-space:nowrap;border-radius:24px;pointer-events:none}
+#note{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 74px)}
+#tag{background:#123057dc;border-color:#86faff;color:#c3ffff;font-size:13px;padding:4px 10px;transform:translate(-50%,-100%)}
+#tag:after{content:'';position:absolute;top:100%;left:45%;border:7px solid transparent;border-top-color:#86faff}
+#tools{right:3%;top:calc(max(16px,env(safe-area-inset-top)) + 61px);flex-direction:column}
+#tools button{height:44px;width:44px;padding:0;font-size:21px;border-radius:14px}
+dialog{background:#16284a;color:white;border:3px solid #87eaff;border-radius:26px;width:min(390px,92%);padding:24px;text-align:center}
+dialog::backdrop{background:#0d1a4599}dialog p{white-space:pre-line;line-height:1.8;font-weight:500}h2{margin:0;color:#ffdf66}dialog button{margin:5px}
+[hidden]{display:none!important}
+@media(max-width:620px),(max-height:520px){
+header{gap:5px;top:max(8px,env(safe-area-inset-top));left:2%;right:2%}#quest{padding:8px 11px;max-width:66%}#title,#info{font-size:12px}#goal{font-size:15px}
+#ore,header a{padding:7px 10px;font-size:15px;border-radius:14px}.gem{width:13px;height:19px}#tools{top:60px;gap:6px}#tools button{width:38px;height:38px;font-size:18px}
+footer{gap:5px;bottom:max(14px,env(safe-area-inset-bottom))}footer button{padding:9px 12px;min-height:47px;font-size:15px}#note{font-size:12px;padding:6px 10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 60px)}
+}
+@media(max-height:520px){#quest{padding:6px 12px}#title{display:none}#goal{margin:0}#note{left:9px;transform:none;bottom:12px;max-width:24%;white-space:normal}footer{bottom:12px}}
+</style>
+<canvas id="world"></canvas>
+<header><a href="index.html" aria-label="回大厅">‹ 大厅</a><section id="quest" class="panel"><div id="title"></div><div id="goal"></div><div id="info"></div></section><div id="ore" class="panel"><i class="gem"></i><span id="stock">0</span></div></header>
+<div id="tools"><button id="help" aria-label="玩法与重试">?</button><button id="zoom" aria-label="切换视野">⊕</button><button id="audio" aria-label="音效">♫</button></div>
+<div id="tag" hidden></div><div id="note" role="status">正在降落浮空岛…</div><footer id="bar"></footer>
+<dialog id="modal"><h2 id="heading"></h2><p id="detail"></p><div id="options"></div></dialog>
+<script src="catalog.js"></script><script src="core.js"></script><script src="three.min.js"></script><script src="island.js"></script></html>

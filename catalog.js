@@ -174,6 +174,6 @@ units.forEach((u,i)=>{
  u.icon=Array.from('🤝🏠🐼🌱🌈🎂🌏🎁📚🍎🧸🚀')[i]
 })
 const unit=units.find(u=>u.id===location.hash.slice(1))||units[0],words=unit.words
-const lessons=[{id:'english',gameId:'dino-3-en',stage:0,grade:2,subject:'英语',title:'机甲恐龙 · 觉醒',
+const lessons=[{id:'math',gameId:'island-3-math',stage:0,grade:2,subject:'数学',title:'浮空岛 · 星兽营地',href:'island.html',label:'3D 建造试玩'}, {id:'english',gameId:'dino-3-en',stage:0,grade:2,subject:'英语',title:'机甲恐龙 · 觉醒',
  edition:'人教 PEP 三年级起点',term:'上下册',unit:'12 个单元',skill:'144 个句子任务',
  items:units,href:'battle.html',label:'实时跟读'}]
