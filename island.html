@@ -2,7 +2,7 @@
 <title>浮空岛 · 星兽营地 | 知识宇宙</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:linear-gradient(#6585ee,#80d8ff 50%,#cefbff);color:white;font:700 16px/1.45 system-ui;overflow:hidden;touch-action:none}
+body{margin:0;min-height:100dvh;background-repeat:no-repeat;background:linear-gradient(#6585ee,#80d8ff 50%,#cefbff);color:white;font:700 16px/1.45 system-ui;overflow:hidden;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 header,footer,#tag,#note,#tools{position:fixed;display:flex;align-items:center;gap:10px}
 header{top:max(16px,env(safe-area-inset-top));left:3%;right:3%;align-items:flex-start;pointer-events:none}
@@ -33,6 +33,10 @@ header{gap:5px;top:max(8px,env(safe-area-inset-top));left:2%;right:2%}#quest{pad
 footer{gap:5px;bottom:max(14px,env(safe-area-inset-bottom))}footer button{padding:9px 12px;min-height:47px;font-size:15px}#note{font-size:12px;padding:6px 10px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 60px)}
 }
 @media(max-height:520px){#quest{padding:6px 12px}#title{display:none}#goal{margin:0}#note{left:9px;transform:none;bottom:12px;max-width:24%;white-space:normal}footer{bottom:12px}}
+#oreMap{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+#oreMap button{margin:0;padding:12px 5px;background:#235388}
+#oreMap button:disabled{background:#12324c}
+#oreMap button.hot{background:#ffda62}
 </style>
 <canvas id="world"></canvas>
 <header><a href="index.html" aria-label="回大厅">‹ 大厅</a><section id="quest" class="panel"><div id="title"></div><div id="goal"></div><div id="info"></div></section><div id="ore" class="panel"><i class="gem"></i><span id="stock">0</span></div></header>

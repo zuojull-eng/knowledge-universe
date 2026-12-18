@@ -112,7 +112,40 @@ const marker=mesh(scene,disk,0xffec70,0,.041,0,.24,.015,.24);marker.visible=fals
 let target=null,mine=null,swing=0,keys={},zoom=false,drag=null,ctx,muted=false,until=0,clock=0
 const distance=g=>hero.g.position.distanceTo(g.position)
 const nearest=()=>ores.filter(o=>o.visible).sort((a,b)=>distance(a)-distance(b))[0]
-const stock=()=>data.mined.length*L.rate
+const deposits=[7,3,9,5,8,6,10,4]
+const puzzle=data.level===2&&(!data.mined.length||!!data.route)
+const stock=()=>puzzle?data.mined.reduce((sum,i)=>sum+deposits[i],0):data.mined.length*L.rate
+const sites=[[],[[-3,-1],[2,1]],[[-2,-2],[3,2]]][data.level]
+const hazards=[[],[[-1,-2],[0,3]],[[-3,0],[1,-3],[-3,3]]][data.level]
+const fits=([a,b])=>{let [x,z,w,h]=rect;return a>=x&&a<x+w&&b>=z&&b<z+h}
+function beginRoute(){
+ let next=data.route.find(i=>!data.mined.includes(i))
+ if(next==null)return
+ let g=ores[next]
+ walk(g.position.x,g.position.z,g)
+}
+function survey(){
+ if(data.route)return beginRoute()
+ let picks=[]
+ popup('矿脉扫描 · 只够开采 3 次','选 3 处矿脉，合起来正好 24 颗。',['出发采矿',()=>{
+ if(picks.length!==3)return hint('先选满 3 处矿脉')
+ let total=picks.reduce((n,i)=>n+deposits[i],0)
+ if(total!==24)return popup('重新配矿',picks.map(i=>deposits[i]).join(' + ')+' = '+total+' 颗，'+(total>24?'多了 ':'还差 ')+Math.abs(total-24)+' 颗。',['再选一次',survey])
+ data.route=picks;storeProgress();beginRoute()
+ }],['返回'])
+ let panel=document.createElement('div');panel.id='oreMap';$('detail').append(panel)
+ const go=$('options').firstChild;go.disabled=true
+ deposits.forEach((v,i)=>{
+ let b=document.createElement('button');b.textContent=v+' 颗';panel.append(b)
+ b.onclick=()=>{
+ if(picks.includes(i))picks=picks.filter(j=>j!==i)
+ else if(picks.length<3)picks.push(i)
+ b.classList.toggle('hot',picks.includes(i));go.disabled=picks.length!==3
+ Array.from(panel.children).forEach((el,j)=>el.disabled=!go.disabled&&!picks.includes(j))
+ sound(300+v*35)
+ }
+ })
+}
 const enough=()=>stock()>=L.limit
 function sound(hz,d=.13){
  if(muted||!window.AudioContext)return
@@ -130,7 +163,7 @@ function burst(x,z,c,n=16){
  }
 }
 function hint(s,ms=2100){$('note').textContent=s;until=performance.now()+ms}
-function storeProgress(){data.pos=hero.g.position.toArray();save();if(!saved)hint('浏览器未允许存档')}
+function storeProgress(){data.draft=mode==='build'?rect:null;data.building=mode==='build';data.pos=hero.g.position.toArray();save();if(!saved)hint('浏览器未允许存档')}
 function stop(){mine=target=null;marker.visible=false;swing=0;keys={}}
 function walk(x,z,ore=null){
  if(ore&&mine===ore)return
@@ -141,10 +174,21 @@ function walk(x,z,ore=null){
 function collect(){
  let i=ores.indexOf(mine),{x,z}=mine.position
  mine.visible=false;data.mined.push(i);stop();burst(x,z,teal);sound(930)
- storeProgress();ui();hint('水晶 +'+L.rate+'　'+(enough()?'材料够了，开始建造！':'再采 '+(4-data.mined.length)+' 处矿脉'))
+ storeProgress();ui();hint('水晶 +'+(puzzle?deposits[i]:L.rate)+'　'+(enough()?'材料够了，开始建造！':'再采 '+((puzzle?3:4)-data.mined.length)+' 处矿脉'))
+ if(puzzle&&!enough())beginRoute()
 }
 const grid=group(scene)
 for(let i=-4;i<=4;i++){box(grid,0xf7ffde,i,.039,0,.028,.02,8);box(grid,0xf7ffde,0,.039,i,8,.02,.028)}
+for(let [x,z] of sites){
+ let g=group(grid,x+.5,.12,z+.5)
+ box(g,navy,0,0,0,.86,.08,.86)
+ mesh(g,crystal,0xffcb00,0,.38,0,.4,.54,.4)
+}
+for(let [x,z] of hazards){
+ let g=group(grid,x+.5,.12,z+.5)
+ box(g,0xee2514,0,0,0,.96,.08,.96)
+ for(let angle of [-.78,.78])box(g,white,0,.06,0,.14,.05,1).rotation.y=angle
+}
 function stats(){let [x,z,w,h]=rect;return {x,z,w,h,cost:2*(w+h),area:w*h}}
 function draw(){
  plan.clear()
@@ -174,7 +218,7 @@ function popup(title,text,...items){
 }
 function build(){
  if(!enough()){hint('还差 '+(L.limit-stock())+' 颗水晶，点蓝色矿脉开采');return}
- stop();mode='build';hero.g.position.set(0,0,4.85);rect=null;draw();until=0;ui();sound(620)
+ stop();mode='build';hero.g.position.set(0,0,4.85);rect=null;draw();until=0;ui();storeProgress();sound(620)
 }
 function preview(a,b){
  rect=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0])+1,Math.abs(a[1]-b[1])+1]
@@ -187,9 +231,13 @@ function finish(){
  sound(165)
  return popup('再试一种围法',`围墙用量  (${w} + ${h}) × 2 = ${cost} 段\n营地大小  ${w} × ${h} = ${area} 格\n\n`+(cost>L.limit?'超出 '+(cost-L.limit)+' 段。试着把长边缩短。':cost+2<=L.limit?'还差 '+(L.area-area)+' 格。试着加宽一排。':'把长边缩短一格，短边加长一格，再看看。'),['重新规划'])
  }
+ if(!sites.every(fits)||hazards.some(fits)){
+  sound(155)
+  return popup('营地选址不安全',(!sites.every(fits)?'两颗金色信标都要在墙内。':'红色熔岩格必须留在墙外。')+'\n试试改变起点或调换长和宽。',['重新规划'])
+ }
  mode='home';data.won=true;data.plot=rect;data.best[data.level]=Math.max(area,data.best[data.level]||0);storeProgress();populate();ui()
  burst(x+w/2,z+h/2,gold,40);[523,660,784,1047].forEach((f,i)=>setTimeout(()=>sound(f,.36),i*130))
- popup(area===(L.limit/4)**2?'★★★  最大营地！':'★★  营地建成！',`围墙  (${w} + ${h}) × 2 = ${cost} 段\n地面  ${w} × ${h} = ${area} 格\n`+(area<(L.limit/4)**2?'同样的围墙还能围出更大空间！':'用有限的材料围出了最大的正方形！')+'\n现在可以自由布置你的营地。',['布置营地'],['下一步',journey])
+ popup(area===(data.level===1?24:(L.limit/4)**2)?'★★★  最大营地！':'★★  营地建成！',`围墙  (${w} + ${h}) × 2 = ${cost} 段\n地面  ${w} × ${h} = ${area} 格\n`+(data.level===1?'两座信标都安全了！':area<(L.limit/4)**2?'同样的围墙还能围出更大空间！':'用有限的材料围出了最大的正方形！')+'\n现在可以自由布置你的营地。',['布置营地'],['下一步',journey])
 }
 function populate(){
  critters.clear()
@@ -227,12 +275,13 @@ function ui(){
  $('title').textContent='浮空岛  0'+(data.level+1)+'   /   '+L.name
  $('goal').textContent=home?'星兽营地 · 自由建造':building?'最多 '+L.limit+' 段墙，围出至少 '+L.area+' 格':enough()?'准备建造星兽营地':'开采蓝水晶  '+stock()+' / '+L.limit
  $('info').textContent=home?'已安置 3 只星兽 · 最佳 '+data.best[data.level]+' 格':building?(rect?stats().w+' × '+stats().h+' 格　·　围墙 '+stats().cost+' / '+L.limit+' 段':'一颗水晶制造一段围墙'):'每处矿脉 +'+L.rate+'　·　已采 '+data.mined.length+' 处'
- if(building)actions(['重画',()=>{rect=null;draw();ui()}],['建成营地',finish,true],['提示',help])
+ if(puzzle&&mode==='walk'&&!enough())$('info').textContent='只采 3 处 · 正好 24 颗'
+ if(building)actions(['重画',()=>{rect=null;draw();ui();storeProgress()}],['建成营地',finish,true],['提示',help])
  else if(home)actions(...['松树','小屋','路灯','走动'].map((t,i)=>[t,()=>{selected=i;ui()},i===selected]),['远航',journey])
- else actions(['⛏  采矿',()=>{if(enough()){hint('这座岛的围墙材料已备齐');return}let g=nearest();if(g)walk(g.position.x,g.position.z,g)},!enough()],['▦  建造',build,enough()])
+ else actions([puzzle&&!enough()?'选择矿脉':'⛏  采矿',()=>{if(puzzle&&!enough())return survey();if(enough()){hint('这座岛的围墙材料已备齐');return}let g=nearest();if(g)walk(g.position.x,g.position.z,g)},!enough()],['▦  建造',build,enough()])
 }
 function help(){
- popup('浮空岛 · 星兽营地',mode==='walk'?'点地面移动，点蓝水晶自动开采。\n键盘也可以用 WASD 移动，空格采矿。\n每处有 '+L.rate+' 颗，需要 '+L.limit+' 颗。\n想想要采几处？':mode==='build'?'按住一格拖到另一格，围出长方形。\n周长 =（长 + 宽）× 2\n面积 = 长 × 宽\n围墙不够时，试试让长和宽更接近。':'选建筑再点地面放置，点一次可回收。\n选择走动就能逛逛你的营地。\n重玩会清空本岛建筑，保留最佳成绩。',['继续'],['重玩本岛',()=>popup('重建营地？','当前岛屿的采矿和建筑进度会清空。',['取消'],['重建',()=>restart(data.level)])])
+ popup('浮空岛 · 星兽营地',mode==='walk'&&puzzle?'选 3 处矿脉，产量相加正好 24 颗。先选两处，再想还差多少。':mode==='walk'?'点地面移动，点蓝水晶自动开采。\n键盘也可以用 WASD 移动，空格采矿。\n每处有 '+L.rate+' 颗，需要 '+L.limit+' 颗。\n想想要采几处？':mode==='build'?(sites.length?'围住两颗金色信标，避开红色熔岩。\n':'')+'按住一格拖到另一格，围出长方形。\n周长 =（长 + 宽）× 2\n面积 = 长 × 宽\n围墙不够时，试试让长和宽更接近。':'选建筑再点地面放置，点一次可回收。\n选择走动就能逛逛你的营地。\n重玩会清空本岛建筑，保留最佳成绩。',['继续'],['重玩本岛',()=>popup('重建营地？','当前岛屿的采矿和建筑进度会清空。',['取消'],['重建',()=>restart(data.level)])])
 }
 $('help').onclick=help
 $('audio').onclick=()=>{muted=!muted;$('audio').textContent=muted?'×':'♫';sound(640);hint(muted?'已关闭音效':'已开启音效')}
@@ -249,6 +298,7 @@ function tap(e){
  if(mode==='walk'){
  let found=ores.find(o=>o.visible&&ray.ray.distanceToPoint(o.position.clone().setY(.75))<.99)
  if(found&&enough())return hint('材料已备齐，点建造规划营地')
+ if(found&&puzzle)return survey()
  if(found)return walk(found.position.x,found.position.z,found)
  }
  walk(v.x,v.z)
@@ -259,8 +309,13 @@ canvas.onpointerdown=e=>{
  let v=hit(e);if(Math.max(Math.abs(v.x),Math.abs(v.z))>4.25)return
  canvas.setPointerCapture(e.pointerId);drag=cell(v);preview(drag,drag)
 }
-canvas.onpointermove=e=>{if(drag&&e.isPrimary)preview(drag,cell(hit(e)))}
-canvas.onpointerup=canvas.onpointercancel=()=>{drag=null}
+canvas.onpointermove=e=>{
+ if(!drag||!e.isPrimary)return
+ let v=cell(hit(e))
+ if(rect&&rect[2]===Math.abs(drag[0]-v[0])+1&&rect[3]===Math.abs(drag[1]-v[1])+1&&rect[0]===Math.min(drag[0],v[0])&&rect[1]===Math.min(drag[1],v[1]))return
+ preview(drag,v)
+}
+canvas.onpointerup=canvas.onpointercancel=()=>{if(drag)storeProgress();drag=null}
 onkeydown=e=>{
  if($('modal').open||mode==='build')return
  if(e.code==='Space'&&mode==='walk'){e.preventDefault();if(!e.repeat)$('bar').firstChild.click();return}
@@ -309,10 +364,10 @@ let prev=performance.now()
 function render(now){
  requestAnimationFrame(render)
  let dt=Math.min(.06,(now-prev)/1000);prev=now
- if(!$('modal').open){clock+=dt;update(dt)}
+ if(!stale&&!$('modal').open){clock+=dt;update(dt)}
  camera()
  const o=mine||nearest(),tag=$('tag')
- tag.hidden=!o||enough()||mode!=='walk'
+ tag.hidden=puzzle||!o||enough()||mode!=='walk'
  if(!tag.hidden){
  let pt=o.position.clone().setY(2.12+Math.sin(clock*3)*.1).project(cam)
  if(Math.abs(pt.x)>.79||pt.y>.61)tag.hidden=true
@@ -320,11 +375,12 @@ function render(now){
  tag.textContent=swing?'开采中…':'蓝水晶  +'+L.rate
  }
  if(now>until){
- let s=mode==='build'?'按住格子拖出地基 · 松手预览':mode==='home'?(selected===3?'点地面走动':'点空地放置 · 点建筑回收'):enough()?'水晶已集齐 · 点建造规划营地':mine?'正在开采蓝水晶…':'点地面走动 · 点蓝水晶自动采矿'
+ let s=mode==='build'?(sites.length?'拖出地基 · 围住两颗金晶，避开红色 ×':'按住格子拖出地基 · 松手预览'):mode==='home'?(selected===3?'点地面走动':'点空地放置 · 点建筑回收'):enough()?'水晶已集齐 · 点建造规划营地':mine?'正在开采蓝水晶…':puzzle?'点选择矿脉，规划采集路线':'点地面走动 · 点蓝水晶自动采矿'
  if($('note').textContent!==s)$('note').textContent=s
  }
  renderer.render(scene,cam)
 }
+if(data.building&&!data.won){mode="build";rect=data.draft;draw()}
 if(data.won){draw();populate();data.decor.forEach(v=>decorate(...v))}
 ui();requestAnimationFrame(render)
 })()

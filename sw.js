@@ -1,4 +1,4 @@
-const cacheName='knowledge-dino-grade3-pages-v4'
+const cacheName='knowledge-dino-grade3-pages-v5'
 const shell=['./','index.html','battle.html','device.html','catalog.js','core.js','hub.js','hub.css','battle.js','scene.js','voice.js','combat.css','zones.webp','hangar.webp','app.webmanifest','icon.png','island.html','island.js','three.min.js']
 self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(shell)).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(self.clients.claim())
